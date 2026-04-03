@@ -816,7 +816,7 @@
             stopSnake();
         }
 
-        // --- Notifications System ---
+        // --- Notifications System (UPDATED FOR MOBILE) ---
         function enableNotifications() {
             if (!("Notification" in window)) {
                 alert("This browser does not support desktop notifications.");
@@ -826,11 +826,7 @@
                 Notification.requestPermission().then(function (permission) {
                     if (permission === "granted") {
                         alert("Success! You will now receive live alerts from MND Hub.");
-                        // Send a test notification
-                        new Notification("MND Hub Alerts Enabled", {
-                            body: "You are now connected to the live feed.",
-                            icon: "https://cdn-icons-png.flaticon.com/512/1828/1828802.png"
-                        });
+                        sendPushAlert("MND Hub Alerts Enabled", "You are now connected to the live feed.");
                     }
                 });
             } else {
@@ -840,10 +836,33 @@
 
         function triggerPostNotification(post) {
             if (Notification.permission === "granted") {
-                new Notification("👑 MND Live Update", {
-                    body: post.text ? post.text : "New Media has been published!",
-                    icon: post.imgUrl ? post.imgUrl : "https://cdn-icons-png.flaticon.com/512/1828/1828802.png"
-                });
+                const title = "👑 MND Live Update";
+                const body = post.text ? post.text : "New Media has been published!";
+                const icon = post.imgUrl ? post.imgUrl : "https://cdn-icons-png.flaticon.com/512/1828/1828802.png";
+                
+                sendPushAlert(title, body, icon);
+            }
+        }
+
+        // Helper function that handles both Mobile and Desktop safely
+        function sendPushAlert(title, body, iconUrl) {
+            const options = {
+                body: body,
+                icon: iconUrl || "https://cdn-icons-png.flaticon.com/512/1828/1828802.png"
+            };
+
+            try {
+                // Try the desktop way first
+                new Notification(title, options);
+            } catch (e) {
+                // If it fails with the "Illegal constructor" error on mobile, use the Service Worker
+                if (e.name === 'TypeError' || e.message.includes('Illegal constructor')) {
+                    navigator.serviceWorker.ready.then(function(registration) {
+                        registration.showNotification(title, options);
+                    }).catch(function(err) {
+                        console.log("Service worker not ready for notifications:", err);
+                    });
+                }
             }
         }
 
